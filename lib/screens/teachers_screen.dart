@@ -3,11 +3,17 @@ import 'package:go_router/go_router.dart';
 import '../models/models.dart';
 import '../services/data_service.dart';
 import '../widgets/widgets.dart';
+import '../services/auth_service.dart';
 
 class TeachersScreen extends StatefulWidget {
   final DataService dataService;
+  final AuthService authService;
 
-  const TeachersScreen({super.key, required this.dataService});
+  const TeachersScreen({
+    super.key,
+    required this.dataService,
+    required this.authService,
+  });
 
   @override
   State<TeachersScreen> createState() => _TeachersScreenState();
@@ -177,13 +183,33 @@ class _TeachersScreenState extends State<TeachersScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final role = widget.authService.currentUser?.role;
+    if (role != UserRole.admin) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('Преподаватели'),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.logout),
+              onPressed: () => context.go('/login'),
+              tooltip: 'Выйти',
+            ),
+          ],
+        ),
+        body: const Center(child: Text('Нет доступа')),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Преподаватели'),
         actions: [
           IconButton(
             icon: const Icon(Icons.logout),
-            onPressed: () => context.go('/login'),
+            onPressed: () {
+              widget.authService.logout();
+              context.go('/login');
+            },
             tooltip: 'Выйти',
           ),
         ],

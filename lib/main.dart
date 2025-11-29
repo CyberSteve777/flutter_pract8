@@ -7,6 +7,7 @@ import 'screens/courses_screen.dart';
 import 'screens/teachers_screen.dart';
 import 'screens/grades_screen.dart';
 import 'services/data_service.dart';
+import 'services/auth_service.dart';
 
 void main() {
   runApp(const EducationalSystemApp());
@@ -18,33 +19,34 @@ class EducationalSystemApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dataService = DataService();
+    final authService = AuthService();
 
     final router = GoRouter(
       initialLocation: '/login',
       routes: [
         GoRoute(
           path: '/login',
-          builder: (context, state) => const AuthorizationScreen(),
+          builder: (context, state) => AuthorizationScreen(authService: authService),
         ),
         GoRoute(
           path: '/',
-          builder: (context, state) => HomeScreen(dataService: dataService),
+          builder: (context, state) => HomeScreen(dataService: dataService, authService: authService),
         ),
         GoRoute(
           path: '/students',
-          builder: (context, state) => StudentsScreen(dataService: dataService),
+          builder: (context, state) => StudentsScreen(dataService: dataService, authService: authService),
         ),
         GoRoute(
           path: '/courses',
-          builder: (context, state) => CoursesScreen(dataService: dataService),
+          builder: (context, state) => CoursesScreen(dataService: dataService, authService: authService),
         ),
         GoRoute(
           path: '/teachers',
-          builder: (context, state) => TeachersScreen(dataService: dataService),
+          builder: (context, state) => TeachersScreen(dataService: dataService, authService: authService),
         ),
         GoRoute(
           path: '/grades',
-          builder: (context, state) => GradesScreen(dataService: dataService),
+          builder: (context, state) => GradesScreen(dataService: dataService, authService: authService),
         ),
       ],
     );

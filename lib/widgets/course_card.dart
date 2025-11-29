@@ -6,9 +6,9 @@ import '../models/teacher.dart';
 class CourseCard extends StatelessWidget {
   final Course course;
   final Teacher teacher;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-  final VoidCallback onEnrollStudent;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
+  final VoidCallback? onEnrollStudent;
 
   const CourseCard({
     super.key,

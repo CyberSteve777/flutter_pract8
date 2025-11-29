@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../services/auth_service.dart';
 
 class AuthorizationScreen extends StatefulWidget {
-  const AuthorizationScreen({super.key});
+  final AuthService authService;
+
+  const AuthorizationScreen({super.key, required this.authService});
 
   @override
   State<AuthorizationScreen> createState() => _AuthorizationScreenState();
@@ -15,7 +18,21 @@ class _AuthorizationScreenState extends State<AuthorizationScreen> {
 
   void _login() {
     if (_formKey.currentState!.validate()) {
-      context.go('/');
+      final ok = widget.authService.login(
+        _emailController.text,
+        _passwordController.text,
+      );
+      if (ok) {
+        context.go('/');
+      } else {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Неверная почта или пароль'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
     }
   }
 

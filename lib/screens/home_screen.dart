@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../services/data_service.dart';
+import '../services/auth_service.dart';
 import '../utils/ru_plural.dart';
+import '../models/models.dart';
 
 class HomeScreen extends StatelessWidget {
   final DataService dataService;
+  final AuthService authService;
 
-  const HomeScreen({super.key, required this.dataService});
+  const HomeScreen({
+    super.key,
+    required this.dataService,
+    required this.authService,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +23,10 @@ class HomeScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.logout),
-            onPressed: () => context.go('/login'),
+            onPressed: () {
+              authService.logout();
+              context.go('/login');
+            },
             tooltip: 'Выйти',
           ),
         ],
@@ -67,6 +77,7 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _buildDashboard(BuildContext context, DataService dataService) {
+    final role = authService.currentUser?.role;
     return Padding(
       padding: const EdgeInsets.all(16.0),
       child: GridView.count(
@@ -95,19 +106,20 @@ class HomeScreen extends StatelessWidget {
             () => context.push('/courses'),
             formatCount(dataService.courses.length, 'курс', 'курса', 'курсов'),
           ),
-          _buildMenuCard(
-            context,
-            'Преподаватели',
-            Icons.person,
-            Colors.orange,
-            () => context.push('/teachers'),
-            formatCount(
-              dataService.teachers.length,
-              'преподаватель',
-              'преподавателя',
-              'преподавателей',
+          if (role == UserRole.admin)
+            _buildMenuCard(
+              context,
+              'Преподаватели',
+              Icons.person,
+              Colors.orange,
+              () => context.push('/teachers'),
+              formatCount(
+                dataService.teachers.length,
+                'преподаватель',
+                'преподавателя',
+                'преподавателей',
+              ),
             ),
-          ),
           _buildMenuCard(
             context,
             'Оценки',

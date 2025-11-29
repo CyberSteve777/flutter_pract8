@@ -7,8 +7,8 @@ class GradeCard extends StatelessWidget {
   final Grade grade;
   final Student student;
   final Course course;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   const GradeCard({
     super.key,

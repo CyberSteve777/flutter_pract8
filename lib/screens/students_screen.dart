@@ -3,17 +3,48 @@ import 'package:go_router/go_router.dart';
 import '../models/models.dart';
 import '../services/data_service.dart';
 import '../widgets/widgets.dart';
+import '../services/auth_service.dart';
 
 class StudentsScreen extends StatefulWidget {
   final DataService dataService;
+  final AuthService authService;
 
-  const StudentsScreen({super.key, required this.dataService});
+  const StudentsScreen({
+    super.key,
+    required this.dataService,
+    required this.authService,
+  });
 
   @override
   State<StudentsScreen> createState() => _StudentsScreenState();
 }
 
 class _StudentsScreenState extends State<StudentsScreen> {
+  List<Student> get _visibleStudents {
+    final role = widget.authService.currentUser?.role;
+    if (role == UserRole.admin) {
+      return widget.dataService.students;
+    }
+    if (role == UserRole.teacher) {
+      final teacherId = widget.authService.currentUser?.linkedTeacherId;
+      if (teacherId == null) return [];
+      final teacherCourses = widget.dataService.courses
+          .where((c) => c.teacherId == teacherId)
+          .map((c) => c.id)
+          .toSet();
+      return widget.dataService.students
+          .where((s) => s.enrolledCourses.any(teacherCourses.contains))
+          .toList();
+    }
+    if (role == UserRole.student) {
+      final studentId = widget.authService.currentUser?.linkedStudentId;
+      return widget.dataService.students
+          .where((s) => s.id == studentId)
+          .toList();
+    }
+    return [];
+  }
+
   void _addStudent() {
     final nameController = TextEditingController();
     final emailController = TextEditingController();
@@ -145,30 +176,40 @@ class _StudentsScreenState extends State<StudentsScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.logout),
-            onPressed: () => context.go('/login'),
+            onPressed: () {
+              widget.authService.logout();
+              context.go('/login');
+            },
             tooltip: 'Выйти',
           ),
         ],
       ),
       body: ListView.builder(
         padding: const EdgeInsets.all(16),
-        itemCount: widget.dataService.students.length,
+        itemCount: _visibleStudents.length,
         itemBuilder: (context, index) {
-          final student = widget.dataService.students[index];
+          final student = _visibleStudents[index];
           return Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: StudentCard(
               student: student,
-              onEdit: () => _editStudent(student),
-              onDelete: () => _deleteStudent(student),
+              onEdit: widget.authService.currentUser?.role == UserRole.admin
+                  ? () => _editStudent(student)
+                  : null,
+              onDelete: widget.authService.currentUser?.role == UserRole.admin
+                  ? () => _deleteStudent(student)
+                  : null,
             ),
           );
         },
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _addStudent,
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton:
+          widget.authService.currentUser?.role == UserRole.admin
+          ? FloatingActionButton(
+              onPressed: _addStudent,
+              child: const Icon(Icons.add),
+            )
+          : null,
     );
   }
 }

@@ -3,17 +3,46 @@ import 'package:go_router/go_router.dart';
 import '../models/models.dart';
 import '../services/data_service.dart';
 import '../widgets/widgets.dart';
+import '../services/auth_service.dart';
 
 class CoursesScreen extends StatefulWidget {
   final DataService dataService;
+  final AuthService authService;
 
-  const CoursesScreen({super.key, required this.dataService});
+  const CoursesScreen({
+    super.key,
+    required this.dataService,
+    required this.authService,
+  });
 
   @override
   State<CoursesScreen> createState() => _CoursesScreenState();
 }
 
 class _CoursesScreenState extends State<CoursesScreen> {
+  List<Course> get _visibleCourses {
+    final role = widget.authService.currentUser?.role;
+    if (role == UserRole.admin) return widget.dataService.courses;
+    if (role == UserRole.teacher) {
+      final teacherId = widget.authService.currentUser?.linkedTeacherId;
+      return widget.dataService.courses
+          .where((c) => c.teacherId == teacherId)
+          .toList();
+    }
+    if (role == UserRole.student) {
+      final studentId = widget.authService.currentUser?.linkedStudentId;
+      final student = widget.dataService.students.firstWhere(
+        (s) => s.id == studentId,
+        orElse: () =>
+            Student(id: '', name: '', email: '', enrolledCourses: const []),
+      );
+      return widget.dataService.courses
+          .where((c) => student.enrolledCourses.contains(c.id))
+          .toList();
+    }
+    return [];
+  }
+
   void _addCourse() {
     final nameController = TextEditingController();
     final codeController = TextEditingController();
@@ -149,16 +178,19 @@ class _CoursesScreenState extends State<CoursesScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.logout),
-            onPressed: () => context.go('/login'),
+            onPressed: () {
+              widget.authService.logout();
+              context.go('/login');
+            },
             tooltip: 'Выйти',
           ),
         ],
       ),
       body: ListView.builder(
         padding: const EdgeInsets.all(16),
-        itemCount: widget.dataService.courses.length,
+        itemCount: _visibleCourses.length,
         itemBuilder: (context, index) {
-          final course = widget.dataService.courses[index];
+          final course = _visibleCourses[index];
           return Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: CourseCard(
@@ -166,7 +198,14 @@ class _CoursesScreenState extends State<CoursesScreen> {
               teacher: widget.dataService.teachers.firstWhere(
                 (t) => t.id == course.teacherId,
               ),
-              onEnrollStudent: () => _enrollStudent(course),
+              onEnrollStudent:
+                  (widget.authService.currentUser?.role == UserRole.admin ||
+                      (widget.authService.currentUser?.role ==
+                              UserRole.teacher &&
+                          widget.authService.currentUser?.linkedTeacherId ==
+                              course.teacherId))
+                  ? () => _enrollStudent(course)
+                  : null,
               onEdit: () {
                 ScaffoldMessenger.of(context).hideCurrentSnackBar();
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -176,15 +215,20 @@ class _CoursesScreenState extends State<CoursesScreen> {
                   ),
                 );
               },
-              onDelete: () => _deleteCourse(course),
+              onDelete: widget.authService.currentUser?.role == UserRole.admin
+                  ? () => _deleteCourse(course)
+                  : null,
             ),
           );
         },
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _addCourse,
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton:
+          widget.authService.currentUser?.role == UserRole.admin
+          ? FloatingActionButton(
+              onPressed: _addCourse,
+              child: const Icon(Icons.add),
+            )
+          : null,
     );
   }
 }
@@ -192,14 +236,42 @@ class _CoursesScreenState extends State<CoursesScreen> {
 // Встраиваемый контент курсов без собственного AppBar
 class CoursesContent extends StatefulWidget {
   final DataService dataService;
+  final AuthService authService;
 
-  const CoursesContent({super.key, required this.dataService});
+  const CoursesContent({
+    super.key,
+    required this.dataService,
+    required this.authService,
+  });
 
   @override
   State<CoursesContent> createState() => _CoursesContentState();
 }
 
 class _CoursesContentState extends State<CoursesContent> {
+  List<Course> get _visibleCourses {
+    final role = widget.authService.currentUser?.role;
+    if (role == UserRole.admin) return widget.dataService.courses;
+    if (role == UserRole.teacher) {
+      final teacherId = widget.authService.currentUser?.linkedTeacherId;
+      return widget.dataService.courses
+          .where((c) => c.teacherId == teacherId)
+          .toList();
+    }
+    if (role == UserRole.student) {
+      final studentId = widget.authService.currentUser?.linkedStudentId;
+      final student = widget.dataService.students.firstWhere(
+        (s) => s.id == studentId,
+        orElse: () =>
+            Student(id: '', name: '', email: '', enrolledCourses: const []),
+      );
+      return widget.dataService.courses
+          .where((c) => student.enrolledCourses.contains(c.id))
+          .toList();
+    }
+    return [];
+  }
+
   void _addCourse() {
     final nameController = TextEditingController();
     final codeController = TextEditingController();
@@ -333,9 +405,9 @@ class _CoursesContentState extends State<CoursesContent> {
       appBar: null,
       body: ListView.builder(
         padding: const EdgeInsets.all(16),
-        itemCount: widget.dataService.courses.length,
+        itemCount: _visibleCourses.length,
         itemBuilder: (context, index) {
-          final course = widget.dataService.courses[index];
+          final course = _visibleCourses[index];
           final teacher = widget.dataService.teachers.firstWhere(
             (t) => t.id == course.teacherId,
             orElse: () => Teacher(
@@ -353,7 +425,14 @@ class _CoursesContentState extends State<CoursesContent> {
             child: CourseCard(
               course: course,
               teacher: teacher,
-              onEnrollStudent: () => _enrollStudent(course),
+              onEnrollStudent:
+                  (widget.authService.currentUser?.role == UserRole.admin ||
+                      (widget.authService.currentUser?.role ==
+                              UserRole.teacher &&
+                          widget.authService.currentUser?.linkedTeacherId ==
+                              course.teacherId))
+                  ? () => _enrollStudent(course)
+                  : null,
               onEdit: () {
                 ScaffoldMessenger.of(context).hideCurrentSnackBar();
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -363,15 +442,20 @@ class _CoursesContentState extends State<CoursesContent> {
                   ),
                 );
               },
-              onDelete: () => _deleteCourse(course),
+              onDelete: widget.authService.currentUser?.role == UserRole.admin
+                  ? () => _deleteCourse(course)
+                  : null,
             ),
           );
         },
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _addCourse,
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton:
+          widget.authService.currentUser?.role == UserRole.admin
+          ? FloatingActionButton(
+              onPressed: _addCourse,
+              child: const Icon(Icons.add),
+            )
+          : null,
     );
   }
 }
