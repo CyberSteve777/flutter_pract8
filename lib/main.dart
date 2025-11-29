@@ -8,6 +8,7 @@ import 'screens/teachers_screen.dart';
 import 'screens/grades_screen.dart';
 import 'services/data_service.dart';
 import 'services/auth_service.dart';
+import 'state/app_state.dart';
 
 void main() {
   runApp(const EducationalSystemApp());
@@ -26,32 +27,35 @@ class EducationalSystemApp extends StatelessWidget {
       routes: [
         GoRoute(
           path: '/login',
-          builder: (context, state) => AuthorizationScreen(authService: authService),
+          builder: (context, state) => const AuthorizationScreen(),
         ),
         GoRoute(
           path: '/',
-          builder: (context, state) => HomeScreen(dataService: dataService, authService: authService),
+          builder: (context, state) => const HomeScreen(),
         ),
         GoRoute(
           path: '/students',
-          builder: (context, state) => StudentsScreen(dataService: dataService, authService: authService),
+          builder: (context, state) => const StudentsScreen(),
         ),
         GoRoute(
           path: '/courses',
-          builder: (context, state) => CoursesScreen(dataService: dataService, authService: authService),
+          builder: (context, state) => const CoursesScreen(),
         ),
         GoRoute(
           path: '/teachers',
-          builder: (context, state) => TeachersScreen(dataService: dataService, authService: authService),
+          builder: (context, state) => const TeachersScreen(),
         ),
         GoRoute(
           path: '/grades',
-          builder: (context, state) => GradesScreen(dataService: dataService, authService: authService),
+          builder: (context, state) => const GradesScreen(),
         ),
       ],
     );
 
-    return MaterialApp.router(
+    return AppState(
+      dataService: dataService,
+      authService: authService,
+      child: MaterialApp.router(
       title: 'Образовательная система',
       theme: ThemeData(
         primarySwatch: Colors.blue,
@@ -66,6 +70,7 @@ class EducationalSystemApp extends StatelessWidget {
       ),
       debugShowCheckedModeBanner: false,
       routerConfig: router,
+      ),
     );
   }
 }

@@ -1,19 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../models/models.dart';
-import '../services/data_service.dart';
 import '../widgets/widgets.dart';
-import '../services/auth_service.dart';
+import '../state/app_state.dart';
 
 class TeachersScreen extends StatefulWidget {
-  final DataService dataService;
-  final AuthService authService;
-
-  const TeachersScreen({
-    super.key,
-    required this.dataService,
-    required this.authService,
-  });
+  const TeachersScreen({super.key});
 
   @override
   State<TeachersScreen> createState() => _TeachersScreenState();
@@ -75,7 +67,7 @@ class _TeachersScreenState extends State<TeachersScreen> {
                   subjects: [],
                 );
                 setState(() {
-                  widget.dataService.addTeacher(newTeacher);
+                  AppState.of(context).dataService.addTeacher(newTeacher);
                 });
                 context.pop();
               }
@@ -144,7 +136,9 @@ class _TeachersScreenState extends State<TeachersScreen> {
                   subjects: teacher.subjects,
                 );
                 setState(() {
-                  widget.dataService.updateTeacher(updatedTeacher);
+                  AppState.of(
+                    context,
+                  ).dataService.updateTeacher(updatedTeacher);
                 });
                 context.pop();
               }
@@ -170,7 +164,7 @@ class _TeachersScreenState extends State<TeachersScreen> {
           TextButton(
             onPressed: () {
               setState(() {
-                widget.dataService.deleteTeacher(teacher.id);
+                AppState.of(context).dataService.deleteTeacher(teacher.id);
               });
               context.pop();
             },
@@ -183,7 +177,8 @@ class _TeachersScreenState extends State<TeachersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final role = widget.authService.currentUser?.role;
+    final appState = AppState.of(context);
+    final role = appState.authService.currentUser?.role;
     if (role != UserRole.admin) {
       return Scaffold(
         appBar: AppBar(
@@ -191,7 +186,10 @@ class _TeachersScreenState extends State<TeachersScreen> {
           actions: [
             IconButton(
               icon: const Icon(Icons.logout),
-              onPressed: () => context.go('/login'),
+              onPressed: () {
+                appState.authService.logout();
+                context.go('/login');
+              },
               tooltip: 'Выйти',
             ),
           ],
@@ -207,7 +205,7 @@ class _TeachersScreenState extends State<TeachersScreen> {
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () {
-              widget.authService.logout();
+              appState.authService.logout();
               context.go('/login');
             },
             tooltip: 'Выйти',
@@ -216,9 +214,9 @@ class _TeachersScreenState extends State<TeachersScreen> {
       ),
       body: ListView.builder(
         padding: const EdgeInsets.all(16),
-        itemCount: widget.dataService.teachers.length,
+        itemCount: appState.dataService.teachers.length,
         itemBuilder: (context, index) {
-          final teacher = widget.dataService.teachers[index];
+          final teacher = appState.dataService.teachers[index];
           return Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: TeacherCard(

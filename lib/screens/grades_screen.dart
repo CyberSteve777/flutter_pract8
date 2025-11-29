@@ -1,19 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../models/models.dart';
-import '../services/data_service.dart';
 import '../widgets/widgets.dart';
-import '../services/auth_service.dart';
+import '../state/app_state.dart';
 
 class GradesScreen extends StatefulWidget {
-  final DataService dataService;
-  final AuthService authService;
-
-  const GradesScreen({
-    super.key,
-    required this.dataService,
-    required this.authService,
-  });
+  const GradesScreen({super.key});
 
   @override
   State<GradesScreen> createState() => _GradesScreenState();
@@ -21,21 +13,22 @@ class GradesScreen extends StatefulWidget {
 
 class _GradesScreenState extends State<GradesScreen> {
   List<Grade> get _visibleGrades {
-    final role = widget.authService.currentUser?.role;
-    if (role == UserRole.admin) return widget.dataService.grades;
+    final appState = AppState.of(context);
+    final role = appState.authService.currentUser?.role;
+    if (role == UserRole.admin) return appState.dataService.grades;
     if (role == UserRole.teacher) {
-      final teacherId = widget.authService.currentUser?.linkedTeacherId;
-      final teacherCourseIds = widget.dataService.courses
+      final teacherId = appState.authService.currentUser?.linkedTeacherId;
+      final teacherCourseIds = appState.dataService.courses
           .where((c) => c.teacherId == teacherId)
           .map((c) => c.id)
           .toSet();
-      return widget.dataService.grades
+      return appState.dataService.grades
           .where((g) => teacherCourseIds.contains(g.courseId))
           .toList();
     }
     if (role == UserRole.student) {
-      final studentId = widget.authService.currentUser?.linkedStudentId;
-      return widget.dataService.grades
+      final studentId = appState.authService.currentUser?.linkedStudentId;
+      return appState.dataService.grades
           .where((g) => g.studentId == studentId)
           .toList();
     }
@@ -58,7 +51,7 @@ class _GradesScreenState extends State<GradesScreen> {
               DropdownButton<String>(
                 value: selectedStudentId.isEmpty ? null : selectedStudentId,
                 hint: const Text('Выберите студента'),
-                items: widget.dataService.students.map((student) {
+                items: AppState.of(context).dataService.students.map((student) {
                   return DropdownMenuItem(
                     value: student.id,
                     child: Text(student.name),
@@ -73,7 +66,7 @@ class _GradesScreenState extends State<GradesScreen> {
               DropdownButton<String>(
                 value: selectedCourseId.isEmpty ? null : selectedCourseId,
                 hint: const Text('Выберите курс'),
-                items: widget.dataService.courses.map((course) {
+                items: AppState.of(context).dataService.courses.map((course) {
                   return DropdownMenuItem(
                     value: course.id,
                     child: Text(course.name),
@@ -112,7 +105,7 @@ class _GradesScreenState extends State<GradesScreen> {
                     comments: '',
                   );
                   this.setState(() {
-                    widget.dataService.addGrade(newGrade);
+                    AppState.of(context).dataService.addGrade(newGrade);
                   });
                   context.pop();
                 }
@@ -168,7 +161,7 @@ class _GradesScreenState extends State<GradesScreen> {
                   comments: commentsController.text,
                 );
                 setState(() {
-                  widget.dataService.updateGrade(updatedGrade);
+                  AppState.of(context).dataService.updateGrade(updatedGrade);
                 });
                 context.pop();
               }
@@ -194,7 +187,7 @@ class _GradesScreenState extends State<GradesScreen> {
           TextButton(
             onPressed: () {
               setState(() {
-                widget.dataService.deleteGrade(grade.id);
+                AppState.of(context).dataService.deleteGrade(grade.id);
               });
               context.pop();
             },
@@ -214,7 +207,7 @@ class _GradesScreenState extends State<GradesScreen> {
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () {
-              widget.authService.logout();
+              AppState.of(context).authService.logout();
               context.go('/login');
             },
             tooltip: 'Выйти',
@@ -226,7 +219,7 @@ class _GradesScreenState extends State<GradesScreen> {
         itemCount: _visibleGrades.length,
         itemBuilder: (context, index) {
           final grade = _visibleGrades[index];
-          final student = widget.dataService.students.firstWhere(
+          final student = AppState.of(context).dataService.students.firstWhere(
             (s) => s.id == grade.studentId,
             orElse: () => Student(
               id: '',
@@ -235,7 +228,7 @@ class _GradesScreenState extends State<GradesScreen> {
               enrolledCourses: const [],
             ),
           );
-          final course = widget.dataService.courses.firstWhere(
+          final course = AppState.of(context).dataService.courses.firstWhere(
             (c) => c.id == grade.courseId,
             orElse: () => Course(
               id: '',
@@ -252,18 +245,24 @@ class _GradesScreenState extends State<GradesScreen> {
               student: student,
               course: course,
               onEdit:
-                  (widget.authService.currentUser?.role == UserRole.admin ||
-                      (widget.authService.currentUser?.role ==
+                  (AppState.of(context).authService.currentUser?.role ==
+                          UserRole.admin ||
+                      (AppState.of(context).authService.currentUser?.role ==
                               UserRole.teacher &&
-                          widget.authService.currentUser?.linkedTeacherId ==
+                          AppState.of(
+                                context,
+                              ).authService.currentUser?.linkedTeacherId ==
                               course.teacherId))
                   ? () => _editGrade(grade)
                   : null,
               onDelete:
-                  (widget.authService.currentUser?.role == UserRole.admin ||
-                      (widget.authService.currentUser?.role ==
+                  (AppState.of(context).authService.currentUser?.role ==
+                          UserRole.admin ||
+                      (AppState.of(context).authService.currentUser?.role ==
                               UserRole.teacher &&
-                          widget.authService.currentUser?.linkedTeacherId ==
+                          AppState.of(
+                                context,
+                              ).authService.currentUser?.linkedTeacherId ==
                               course.teacherId))
                   ? () => _deleteGrade(grade)
                   : null,
@@ -272,8 +271,10 @@ class _GradesScreenState extends State<GradesScreen> {
         },
       ),
       floatingActionButton:
-          (widget.authService.currentUser?.role == UserRole.admin ||
-              widget.authService.currentUser?.role == UserRole.teacher)
+          (AppState.of(context).authService.currentUser?.role ==
+                  UserRole.admin ||
+              AppState.of(context).authService.currentUser?.role ==
+                  UserRole.teacher)
           ? FloatingActionButton(
               onPressed: _addGrade,
               child: const Icon(Icons.add),

@@ -4,19 +4,16 @@ import '../services/data_service.dart';
 import '../services/auth_service.dart';
 import '../utils/ru_plural.dart';
 import '../models/models.dart';
+import '../state/app_state.dart';
 
 class HomeScreen extends StatelessWidget {
-  final DataService dataService;
-  final AuthService authService;
-
-  const HomeScreen({
-    super.key,
-    required this.dataService,
-    required this.authService,
-  });
+  const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final appState = AppState.of(context);
+    final dataService = appState.dataService;
+    final authService = appState.authService;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Образовательная система'),
@@ -31,7 +28,7 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: _buildDashboard(context, dataService),
+      body: _buildDashboard(context, dataService, authService),
     );
   }
 
@@ -76,7 +73,11 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildDashboard(BuildContext context, DataService dataService) {
+  Widget _buildDashboard(
+    BuildContext context,
+    DataService dataService,
+    AuthService authService,
+  ) {
     final role = authService.currentUser?.role;
     return Padding(
       padding: const EdgeInsets.all(16.0),

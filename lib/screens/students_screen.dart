@@ -1,46 +1,39 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../models/models.dart';
-import '../services/data_service.dart';
 import '../widgets/widgets.dart';
-import '../services/auth_service.dart';
+import '../state/app_state.dart';
 
 class StudentsScreen extends StatefulWidget {
-  final DataService dataService;
-  final AuthService authService;
-
-  const StudentsScreen({
-    super.key,
-    required this.dataService,
-    required this.authService,
-  });
+  const StudentsScreen({super.key});
 
   @override
   State<StudentsScreen> createState() => _StudentsScreenState();
 }
 
 class _StudentsScreenState extends State<StudentsScreen> {
-  List<Student> get _visibleStudents {
-    final role = widget.authService.currentUser?.role;
+  List<Student> _visibleStudents(BuildContext context) {
+    final appState = AppState.of(context);
+    final dataService = appState.dataService;
+    final authService = appState.authService;
+    final role = authService.currentUser?.role;
     if (role == UserRole.admin) {
-      return widget.dataService.students;
+      return dataService.students;
     }
     if (role == UserRole.teacher) {
-      final teacherId = widget.authService.currentUser?.linkedTeacherId;
+      final teacherId = authService.currentUser?.linkedTeacherId;
       if (teacherId == null) return [];
-      final teacherCourses = widget.dataService.courses
+      final teacherCourses = dataService.courses
           .where((c) => c.teacherId == teacherId)
           .map((c) => c.id)
           .toSet();
-      return widget.dataService.students
+      return dataService.students
           .where((s) => s.enrolledCourses.any(teacherCourses.contains))
           .toList();
     }
     if (role == UserRole.student) {
-      final studentId = widget.authService.currentUser?.linkedStudentId;
-      return widget.dataService.students
-          .where((s) => s.id == studentId)
-          .toList();
+      final studentId = authService.currentUser?.linkedStudentId;
+      return dataService.students.where((s) => s.id == studentId).toList();
     }
     return [];
   }
@@ -82,7 +75,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
                   enrolledCourses: [],
                 );
                 setState(() {
-                  widget.dataService.addStudent(newStudent);
+                  AppState.of(context).dataService.addStudent(newStudent);
                 });
                 context.pop();
               }
@@ -131,7 +124,9 @@ class _StudentsScreenState extends State<StudentsScreen> {
                   enrolledCourses: student.enrolledCourses,
                 );
                 setState(() {
-                  widget.dataService.updateStudent(updatedStudent);
+                  AppState.of(
+                    context,
+                  ).dataService.updateStudent(updatedStudent);
                 });
                 context.pop();
               }
@@ -157,7 +152,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
           TextButton(
             onPressed: () {
               setState(() {
-                widget.dataService.deleteStudent(student.id);
+                AppState.of(context).dataService.deleteStudent(student.id);
               });
               context.pop();
             },
@@ -177,7 +172,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () {
-              widget.authService.logout();
+              AppState.of(context).authService.logout();
               context.go('/login');
             },
             tooltip: 'Выйти',
@@ -186,17 +181,21 @@ class _StudentsScreenState extends State<StudentsScreen> {
       ),
       body: ListView.builder(
         padding: const EdgeInsets.all(16),
-        itemCount: _visibleStudents.length,
+        itemCount: _visibleStudents(context).length,
         itemBuilder: (context, index) {
-          final student = _visibleStudents[index];
+          final student = _visibleStudents(context)[index];
           return Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: StudentCard(
               student: student,
-              onEdit: widget.authService.currentUser?.role == UserRole.admin
+              onEdit:
+                  AppState.of(context).authService.currentUser?.role ==
+                      UserRole.admin
                   ? () => _editStudent(student)
                   : null,
-              onDelete: widget.authService.currentUser?.role == UserRole.admin
+              onDelete:
+                  AppState.of(context).authService.currentUser?.role ==
+                      UserRole.admin
                   ? () => _deleteStudent(student)
                   : null,
             ),
@@ -204,7 +203,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
         },
       ),
       floatingActionButton:
-          widget.authService.currentUser?.role == UserRole.admin
+          AppState.of(context).authService.currentUser?.role == UserRole.admin
           ? FloatingActionButton(
               onPressed: _addStudent,
               child: const Icon(Icons.add),
