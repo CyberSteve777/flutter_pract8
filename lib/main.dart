@@ -8,8 +8,11 @@ import 'screens/teachers_screen.dart';
 import 'screens/grades_screen.dart';
 import 'services/data_service.dart';
 import 'services/auth_service.dart';
+import 'package:get_it/get_it.dart';
 
 void main() {
+  GetIt.I.registerSingleton<DataService>(DataService());
+  GetIt.I.registerSingleton<AuthService>(AuthService());
   runApp(const EducationalSystemApp());
 }
 
@@ -18,35 +21,29 @@ class EducationalSystemApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dataService = DataService();
-    final authService = AuthService();
-
     final router = GoRouter(
       initialLocation: '/login',
       routes: [
         GoRoute(
           path: '/login',
-          builder: (context, state) => AuthorizationScreen(authService: authService),
+          builder: (context, state) => const AuthorizationScreen(),
         ),
-        GoRoute(
-          path: '/',
-          builder: (context, state) => HomeScreen(dataService: dataService, authService: authService),
-        ),
+        GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
         GoRoute(
           path: '/students',
-          builder: (context, state) => StudentsScreen(dataService: dataService, authService: authService),
+          builder: (context, state) => const StudentsScreen(),
         ),
         GoRoute(
           path: '/courses',
-          builder: (context, state) => CoursesScreen(dataService: dataService, authService: authService),
+          builder: (context, state) => const CoursesScreen(),
         ),
         GoRoute(
           path: '/teachers',
-          builder: (context, state) => TeachersScreen(dataService: dataService, authService: authService),
+          builder: (context, state) => const TeachersScreen(),
         ),
         GoRoute(
           path: '/grades',
-          builder: (context, state) => GradesScreen(dataService: dataService, authService: authService),
+          builder: (context, state) => const GradesScreen(),
         ),
       ],
     );

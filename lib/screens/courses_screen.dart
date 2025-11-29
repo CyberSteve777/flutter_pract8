@@ -4,16 +4,10 @@ import '../models/models.dart';
 import '../services/data_service.dart';
 import '../widgets/widgets.dart';
 import '../services/auth_service.dart';
+import 'package:get_it/get_it.dart';
 
 class CoursesScreen extends StatefulWidget {
-  final DataService dataService;
-  final AuthService authService;
-
-  const CoursesScreen({
-    super.key,
-    required this.dataService,
-    required this.authService,
-  });
+  const CoursesScreen({super.key});
 
   @override
   State<CoursesScreen> createState() => _CoursesScreenState();
@@ -21,22 +15,22 @@ class CoursesScreen extends StatefulWidget {
 
 class _CoursesScreenState extends State<CoursesScreen> {
   List<Course> get _visibleCourses {
-    final role = widget.authService.currentUser?.role;
-    if (role == UserRole.admin) return widget.dataService.courses;
+    final role = GetIt.I<AuthService>().currentUser?.role;
+    if (role == UserRole.admin) return GetIt.I<DataService>().courses;
     if (role == UserRole.teacher) {
-      final teacherId = widget.authService.currentUser?.linkedTeacherId;
-      return widget.dataService.courses
+      final teacherId = GetIt.I<AuthService>().currentUser?.linkedTeacherId;
+      return GetIt.I<DataService>().courses
           .where((c) => c.teacherId == teacherId)
           .toList();
     }
     if (role == UserRole.student) {
-      final studentId = widget.authService.currentUser?.linkedStudentId;
-      final student = widget.dataService.students.firstWhere(
+      final studentId = GetIt.I<AuthService>().currentUser?.linkedStudentId;
+      final student = GetIt.I<DataService>().students.firstWhere(
         (s) => s.id == studentId,
         orElse: () =>
             Student(id: '', name: '', email: '', enrolledCourses: const []),
       );
-      return widget.dataService.courses
+      return GetIt.I<DataService>().courses
           .where((c) => student.enrolledCourses.contains(c.id))
           .toList();
     }
@@ -92,7 +86,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                   teacherId: teacherIdController.text,
                 );
                 setState(() {
-                  widget.dataService.addCourse(newCourse);
+                  GetIt.I<DataService>().addCourse(newCourse);
                 });
                 context.pop();
               }
@@ -105,7 +99,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
   }
 
   void _enrollStudent(Course course) {
-    final studentIdController = TextEditingController();
+    String selectedStudentId = '';
 
     showDialog(
       context: context,
@@ -115,9 +109,20 @@ class _CoursesScreenState extends State<CoursesScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text('Курс: ${course.name}'),
-            TextField(
-              controller: studentIdController,
-              decoration: const InputDecoration(labelText: 'ID студента'),
+            const SizedBox(height: 8),
+            DropdownButton<String>(
+              value: selectedStudentId.isEmpty ? null : selectedStudentId,
+              hint: const Text('Выберите студента'),
+              items: GetIt.I<DataService>().students
+                  .map(
+                    (s) => DropdownMenuItem(value: s.id, child: Text(s.name)),
+                  )
+                  .toList(),
+              onChanged: (value) {
+                setState(() {
+                  selectedStudentId = value ?? '';
+                });
+              },
             ),
           ],
         ),
@@ -128,11 +133,11 @@ class _CoursesScreenState extends State<CoursesScreen> {
           ),
           TextButton(
             onPressed: () {
-              if (studentIdController.text.isNotEmpty) {
+              if (selectedStudentId.isNotEmpty) {
                 setState(() {
-                  widget.dataService.enrollStudentInCourse(
+                  GetIt.I<DataService>().enrollStudentInCourse(
                     course.id,
-                    studentIdController.text,
+                    selectedStudentId,
                   );
                 });
                 context.pop();
@@ -159,7 +164,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
           TextButton(
             onPressed: () {
               setState(() {
-                widget.dataService.deleteCourse(course.id);
+                GetIt.I<DataService>().deleteCourse(course.id);
               });
               context.pop();
             },
@@ -179,7 +184,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () {
-              widget.authService.logout();
+              GetIt.I<AuthService>().logout();
               context.go('/login');
             },
             tooltip: 'Выйти',
@@ -195,14 +200,14 @@ class _CoursesScreenState extends State<CoursesScreen> {
             padding: const EdgeInsets.only(bottom: 8),
             child: CourseCard(
               course: course,
-              teacher: widget.dataService.teachers.firstWhere(
+              teacher: GetIt.I<DataService>().teachers.firstWhere(
                 (t) => t.id == course.teacherId,
               ),
               onEnrollStudent:
-                  (widget.authService.currentUser?.role == UserRole.admin ||
-                      (widget.authService.currentUser?.role ==
+                  (GetIt.I<AuthService>().currentUser?.role == UserRole.admin ||
+                      (GetIt.I<AuthService>().currentUser?.role ==
                               UserRole.teacher &&
-                          widget.authService.currentUser?.linkedTeacherId ==
+                          GetIt.I<AuthService>().currentUser?.linkedTeacherId ==
                               course.teacherId))
                   ? () => _enrollStudent(course)
                   : null,
@@ -215,7 +220,8 @@ class _CoursesScreenState extends State<CoursesScreen> {
                   ),
                 );
               },
-              onDelete: widget.authService.currentUser?.role == UserRole.admin
+              onDelete:
+                  GetIt.I<AuthService>().currentUser?.role == UserRole.admin
                   ? () => _deleteCourse(course)
                   : null,
             ),
@@ -223,7 +229,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
         },
       ),
       floatingActionButton:
-          widget.authService.currentUser?.role == UserRole.admin
+          GetIt.I<AuthService>().currentUser?.role == UserRole.admin
           ? FloatingActionButton(
               onPressed: _addCourse,
               child: const Icon(Icons.add),
@@ -235,14 +241,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
 
 // Встраиваемый контент курсов без собственного AppBar
 class CoursesContent extends StatefulWidget {
-  final DataService dataService;
-  final AuthService authService;
-
-  const CoursesContent({
-    super.key,
-    required this.dataService,
-    required this.authService,
-  });
+  const CoursesContent({super.key});
 
   @override
   State<CoursesContent> createState() => _CoursesContentState();
@@ -250,22 +249,22 @@ class CoursesContent extends StatefulWidget {
 
 class _CoursesContentState extends State<CoursesContent> {
   List<Course> get _visibleCourses {
-    final role = widget.authService.currentUser?.role;
-    if (role == UserRole.admin) return widget.dataService.courses;
+    final role = GetIt.I<AuthService>().currentUser?.role;
+    if (role == UserRole.admin) return GetIt.I<DataService>().courses;
     if (role == UserRole.teacher) {
-      final teacherId = widget.authService.currentUser?.linkedTeacherId;
-      return widget.dataService.courses
+      final teacherId = GetIt.I<AuthService>().currentUser?.linkedTeacherId;
+      return GetIt.I<DataService>().courses
           .where((c) => c.teacherId == teacherId)
           .toList();
     }
     if (role == UserRole.student) {
-      final studentId = widget.authService.currentUser?.linkedStudentId;
-      final student = widget.dataService.students.firstWhere(
+      final studentId = GetIt.I<AuthService>().currentUser?.linkedStudentId;
+      final student = GetIt.I<DataService>().students.firstWhere(
         (s) => s.id == studentId,
         orElse: () =>
             Student(id: '', name: '', email: '', enrolledCourses: const []),
       );
-      return widget.dataService.courses
+      return GetIt.I<DataService>().courses
           .where((c) => student.enrolledCourses.contains(c.id))
           .toList();
     }
@@ -321,7 +320,7 @@ class _CoursesContentState extends State<CoursesContent> {
                   teacherId: teacherIdController.text,
                 );
                 setState(() {
-                  widget.dataService.addCourse(newCourse);
+                  GetIt.I<DataService>().addCourse(newCourse);
                 });
                 context.pop();
               }
@@ -334,7 +333,7 @@ class _CoursesContentState extends State<CoursesContent> {
   }
 
   void _enrollStudent(Course course) {
-    final studentIdController = TextEditingController();
+    String selectedStudentId = '';
 
     showDialog(
       context: context,
@@ -344,9 +343,19 @@ class _CoursesContentState extends State<CoursesContent> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text('Курс: ${course.name}'),
-            TextField(
-              controller: studentIdController,
-              decoration: const InputDecoration(labelText: 'ID студента'),
+            DropdownButton<String>(
+              value: selectedStudentId.isEmpty ? null : selectedStudentId,
+              hint: const Text('Выберите студента'),
+              items: GetIt.I<DataService>().students
+                  .map(
+                    (s) => DropdownMenuItem(value: s.id, child: Text(s.name)),
+                  )
+                  .toList(),
+              onChanged: (value) {
+                setState(() {
+                  selectedStudentId = value ?? '';
+                });
+              },
             ),
           ],
         ),
@@ -357,11 +366,11 @@ class _CoursesContentState extends State<CoursesContent> {
           ),
           TextButton(
             onPressed: () {
-              if (studentIdController.text.isNotEmpty) {
+              if (selectedStudentId.isNotEmpty) {
                 setState(() {
-                  widget.dataService.enrollStudentInCourse(
+                  GetIt.I<DataService>().enrollStudentInCourse(
                     course.id,
-                    studentIdController.text,
+                    selectedStudentId,
                   );
                 });
                 context.pop();
@@ -388,7 +397,7 @@ class _CoursesContentState extends State<CoursesContent> {
           TextButton(
             onPressed: () {
               setState(() {
-                widget.dataService.deleteCourse(course.id);
+                GetIt.I<DataService>().deleteCourse(course.id);
               });
               context.pop();
             },
@@ -408,7 +417,7 @@ class _CoursesContentState extends State<CoursesContent> {
         itemCount: _visibleCourses.length,
         itemBuilder: (context, index) {
           final course = _visibleCourses[index];
-          final teacher = widget.dataService.teachers.firstWhere(
+          final teacher = GetIt.I<DataService>().teachers.firstWhere(
             (t) => t.id == course.teacherId,
             orElse: () => Teacher(
               id: '',
@@ -426,10 +435,10 @@ class _CoursesContentState extends State<CoursesContent> {
               course: course,
               teacher: teacher,
               onEnrollStudent:
-                  (widget.authService.currentUser?.role == UserRole.admin ||
-                      (widget.authService.currentUser?.role ==
+                  (GetIt.I<AuthService>().currentUser?.role == UserRole.admin ||
+                      (GetIt.I<AuthService>().currentUser?.role ==
                               UserRole.teacher &&
-                          widget.authService.currentUser?.linkedTeacherId ==
+                          GetIt.I<AuthService>().currentUser?.linkedTeacherId ==
                               course.teacherId))
                   ? () => _enrollStudent(course)
                   : null,
@@ -442,7 +451,8 @@ class _CoursesContentState extends State<CoursesContent> {
                   ),
                 );
               },
-              onDelete: widget.authService.currentUser?.role == UserRole.admin
+              onDelete:
+                  GetIt.I<AuthService>().currentUser?.role == UserRole.admin
                   ? () => _deleteCourse(course)
                   : null,
             ),
@@ -450,7 +460,7 @@ class _CoursesContentState extends State<CoursesContent> {
         },
       ),
       floatingActionButton:
-          widget.authService.currentUser?.role == UserRole.admin
+          GetIt.I<AuthService>().currentUser?.role == UserRole.admin
           ? FloatingActionButton(
               onPressed: _addCourse,
               child: const Icon(Icons.add),

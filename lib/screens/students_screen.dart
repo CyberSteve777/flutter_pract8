@@ -4,16 +4,10 @@ import '../models/models.dart';
 import '../services/data_service.dart';
 import '../widgets/widgets.dart';
 import '../services/auth_service.dart';
+import 'package:get_it/get_it.dart';
 
 class StudentsScreen extends StatefulWidget {
-  final DataService dataService;
-  final AuthService authService;
-
-  const StudentsScreen({
-    super.key,
-    required this.dataService,
-    required this.authService,
-  });
+  const StudentsScreen({super.key});
 
   @override
   State<StudentsScreen> createState() => _StudentsScreenState();
@@ -21,24 +15,26 @@ class StudentsScreen extends StatefulWidget {
 
 class _StudentsScreenState extends State<StudentsScreen> {
   List<Student> get _visibleStudents {
-    final role = widget.authService.currentUser?.role;
+    final authService = GetIt.I<AuthService>();
+    final dataService = GetIt.I<DataService>();
+    final role = authService.currentUser?.role;
     if (role == UserRole.admin) {
-      return widget.dataService.students;
+      return dataService.students;
     }
     if (role == UserRole.teacher) {
-      final teacherId = widget.authService.currentUser?.linkedTeacherId;
+      final teacherId = authService.currentUser?.linkedTeacherId;
       if (teacherId == null) return [];
-      final teacherCourses = widget.dataService.courses
+      final teacherCourses = dataService.courses
           .where((c) => c.teacherId == teacherId)
           .map((c) => c.id)
           .toSet();
-      return widget.dataService.students
+      return dataService.students
           .where((s) => s.enrolledCourses.any(teacherCourses.contains))
           .toList();
     }
     if (role == UserRole.student) {
-      final studentId = widget.authService.currentUser?.linkedStudentId;
-      return widget.dataService.students
+      final studentId = authService.currentUser?.linkedStudentId;
+      return dataService.students
           .where((s) => s.id == studentId)
           .toList();
     }
@@ -82,7 +78,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
                   enrolledCourses: [],
                 );
                 setState(() {
-                  widget.dataService.addStudent(newStudent);
+                  GetIt.I<DataService>().addStudent(newStudent);
                 });
                 context.pop();
               }
@@ -131,7 +127,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
                   enrolledCourses: student.enrolledCourses,
                 );
                 setState(() {
-                  widget.dataService.updateStudent(updatedStudent);
+                  GetIt.I<DataService>().updateStudent(updatedStudent);
                 });
                 context.pop();
               }
@@ -157,7 +153,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
           TextButton(
             onPressed: () {
               setState(() {
-                widget.dataService.deleteStudent(student.id);
+                GetIt.I<DataService>().deleteStudent(student.id);
               });
               context.pop();
             },
@@ -177,7 +173,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () {
-              widget.authService.logout();
+              GetIt.I<AuthService>().logout();
               context.go('/login');
             },
             tooltip: 'Выйти',
@@ -193,10 +189,10 @@ class _StudentsScreenState extends State<StudentsScreen> {
             padding: const EdgeInsets.only(bottom: 8),
             child: StudentCard(
               student: student,
-              onEdit: widget.authService.currentUser?.role == UserRole.admin
+              onEdit: GetIt.I<AuthService>().currentUser?.role == UserRole.admin
                   ? () => _editStudent(student)
                   : null,
-              onDelete: widget.authService.currentUser?.role == UserRole.admin
+              onDelete: GetIt.I<AuthService>().currentUser?.role == UserRole.admin
                   ? () => _deleteStudent(student)
                   : null,
             ),
@@ -204,7 +200,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
         },
       ),
       floatingActionButton:
-          widget.authService.currentUser?.role == UserRole.admin
+          GetIt.I<AuthService>().currentUser?.role == UserRole.admin
           ? FloatingActionButton(
               onPressed: _addStudent,
               child: const Icon(Icons.add),
